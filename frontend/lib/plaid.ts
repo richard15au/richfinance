@@ -1,13 +1,3 @@
-import { Configuration, PlaidApi, PlaidEnvironments } from 'plaid';
-
-const configuration = new Configuration({
-  basePath: PlaidEnvironments.sandbox,
-  baseOptions: {
-    headers: {
-      'PLAID-CLIENT-ID': process.env.PLAID_CLIENT_ID,
-      'PLAID-SECRET': process.env.PLAID_SECRET,
-    }
-  }
-})
-
-export const plaidClient = new PlaidApi(configuration);
+// Plaid has been removed from RichFinance; accounts now come from the
+// RichFinance API in `lib/api.ts`. Delete this file.
+export {};

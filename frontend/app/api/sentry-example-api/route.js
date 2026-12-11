@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 
-export const dynamic = "force-dynamic";
-
-// A faulty API route to test Sentry's error monitoring
-export function GET() {
-  throw new Error("Sentry Example API Route Error");
-  return NextResponse.json({ data: "Testing Sentry Error..." });
+// Sentry has been removed from RichFinance. This route only exists so the old
+// path keeps answering, and it can be deleted along with the directory.
+export async function GET() {
+  return NextResponse.json({ error: "Not found" }, { status: 404 });
 }

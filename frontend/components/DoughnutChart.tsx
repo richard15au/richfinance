@@ -5,21 +5,20 @@ import { Doughnut } from "react-chartjs-2";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
+const BACKGROUND_COLORS = ["#0747b6", "#2265d8", "#2f91fa", "#7dc0ff", "#b6d8ff", "#194185"];
 
-
-const DoughnutChart = ({ accounts }: DoughnutChartProps) => {
-  const accountNames = accounts.map((a) => a.name);
-  const balances = accounts.map((a) => a.currentBalance)
-
+const DoughnutChart = ({ labels, values }: DoughnutChartProps) => {
   const data = {
     datasets: [
       {
-        label: 'Banks',
-        data: balances,
-        backgroundColor: ['#0747b6', '#2265d8', '#2f91fa'] 
+        label: 'Total',
+        data: values,
+        backgroundColor: values.map(
+          (_, index) => BACKGROUND_COLORS[index % BACKGROUND_COLORS.length]
+        ),
       }
     ],
-    labels: accountNames
+    labels
   }
 
   return <Doughnut 

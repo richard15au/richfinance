@@ -1,12 +1,13 @@
-import Image from 'next/image'
 import Link from 'next/link'
-import React from 'react'
 import BankCard from './BankCard'
-import { countTransactionCategories } from '@/lib/utils'
-import Category from './Category'
+import { formatAmount } from '@/lib/utils'
 
-const RightSidebar = ({ user, transactions, banks }: RightSidebarProps) => {
-  const categories: CategoryCount[] = countTransactionCategories(transactions);
+const TOP_CATEGORIES_LIMIT = 5;
+
+const RightSidebar = ({ user, accounts, spending }: RightSidebarProps) => {
+  const topCategories = [...spending]
+    .sort((a, b) => b.total - a.total)
+    .slice(0, TOP_CATEGORIES_LIMIT);
 
   return (
     <aside className="right-sidebar">
@@ -18,63 +19,59 @@ const RightSidebar = ({ user, transactions, banks }: RightSidebarProps) => {
           </div>
 
           <div className="profile-details">
-            <h1 className='profile-name'>
-              {user.firstName} {user.lastName}
-            </h1>
-            <p className="profile-email">
-              {user.email}
-            </p>
+            <h1 className='profile-name'>{user.name}</h1>
+            <p className="profile-email">{user.email}</p>
           </div>
         </div>
       </section>
 
       <section className="banks">
         <div className="flex w-full justify-between">
-          <h2 className="header-2">My Banks</h2>
-          <Link href="/" className="flex gap-2">
-            <Image 
-               src="/icons/plus.svg"
-              width={20}
-              height={20}
-              alt="plus"
-            />
-            <h2 className="text-14 font-semibold text-gray-600">
-              Add Bank
-            </h2>
+          <h2 className="header-2">My Accounts</h2>
+          <Link href="/my-banks" className="view-all-btn">
+            View all
           </Link>
         </div>
 
-        {banks?.length > 0 && (
+        {accounts.length > 0 ? (
           <div className="relative flex flex-1 flex-col items-center justify-center gap-5">
             <div className='relative z-10'>
-              <BankCard 
-                key={banks[0].$id}
-                account={banks[0]}
-                userName={`${user.firstName} ${user.lastName}`}
-                showBalance={false}
+              <BankCard
+                account={accounts[0]}
+                userName={user.name}
               />
             </div>
-            {banks[1] && (
+            {accounts[1] && (
               <div className="absolute right-0 top-8 z-0 w-[90%]">
-                <BankCard 
-                  key={banks[1].$id}
-                  account={banks[1]}
-                  userName={`${user.firstName} ${user.lastName}`}
-                  showBalance={false}
+                <BankCard
+                  account={accounts[1]}
+                  userName={user.name}
                 />
               </div>
             )}
           </div>
+        ) : (
+          <p className="text-14 text-gray-500">No accounts available yet.</p>
         )}
 
         <div className="mt-10 flex flex-1 flex-col gap-6">
-          <h2 className="header-2">Top categories</h2>
+          <h2 className="header-2">Top spending this month</h2>
 
-          <div className='space-y-5'>
-            {categories.map((category, index) => (
-              <Category key={category.name} category={category} />
-            ))}
-          </div>
+          {topCategories.length > 0 ? (
+            <div className='space-y-5'>
+              {topCategories.map((category) => (
+                <div
+                  key={category.category}
+                  className="text-14 flex items-center justify-between gap-2"
+                >
+                  <p className="font-medium text-gray-700">{category.category}</p>
+                  <p className="font-semibold text-gray-900">{formatAmount(category.total)}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-14 text-gray-500">No spending recorded this month.</p>
+          )}
         </div>
       </section>
     </aside>

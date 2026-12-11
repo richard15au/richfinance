@@ -1,8 +1,8 @@
 {
   "commands": {
-    "typecheck": "npm run typecheck",
-    "lint": "npm run lint",
-    "test": "npm test"
+    "typecheck": "npm --prefix frontend run typecheck",
+    "lint": "npm --prefix frontend run lint",
+    "test": "cd backend && pytest"
   },
   "extra_allowed": [],
   "model": "",

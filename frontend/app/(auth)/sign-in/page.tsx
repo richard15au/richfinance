@@ -1,11 +1,8 @@
-import AuthForm from '@/components/AuthForm'
+import { redirect } from 'next/navigation'
 
+// RichFinance renders a fixed demo user, so there is nothing to sign in to.
 const SignIn = () => {
-  return (
-    <section className="flex-center size-full max-sm:px-6">
-      <AuthForm type="sign-in" />
-    </section>
-  )
+  redirect('/')
 }
 
 export default SignIn
