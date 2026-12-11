@@ -1,0 +1,8 @@
+# --- rich-plugin ---
+.env
+.env.*
+!.env.example
+.agents/logs/
+.claude/logs/
+.worktrees/
+# --- end rich-plugin ---

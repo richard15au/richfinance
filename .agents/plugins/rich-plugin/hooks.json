@@ -1,0 +1,11 @@
+{
+  "rich-plugin-slack": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./scripts/notify.sh",
+        "timeout": 15
+      }
+    ]
+  }
+}
