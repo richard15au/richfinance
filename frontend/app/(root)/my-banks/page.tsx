@@ -1,6 +1,5 @@
-import BankCard from '@/components/BankCard'
+import AccountBalanceCard from '@/components/AccountBalanceCard'
 import HeaderBox from '@/components/HeaderBox'
-import { DEMO_USER } from '@/constants'
 import { getAccounts } from '@/lib/api'
 
 const MyBanks = async () => {
@@ -18,8 +17,8 @@ const MyBanks = async () => {
     <section className='flex'>
       <div className="my-banks">
         <HeaderBox
-          title="My Accounts"
-          subtext="Every account RichFinance tracks for you."
+          title="Tracked Accounts"
+          subtext="Local checking, savings, and credit accounts tracked in RichFinance."
         />
 
         {apiError && (
@@ -30,16 +29,12 @@ const MyBanks = async () => {
         )}
 
         <div className="space-y-4">
-          <h2 className="header-2">Your cards</h2>
+          <h2 className="header-2">Balances</h2>
 
           {accounts.length > 0 ? (
             <div className="flex flex-wrap gap-6">
               {accounts.map((account) => (
-                <BankCard
-                  key={account.id}
-                  account={account}
-                  userName={DEMO_USER.name}
-                />
+                <AccountBalanceCard key={account.id} account={account} />
               ))}
             </div>
           ) : (

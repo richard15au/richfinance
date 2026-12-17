@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import BankCard from './BankCard'
 import { formatAmount } from '@/lib/utils'
 
 const TOP_CATEGORIES_LIMIT = 5;
@@ -34,22 +33,29 @@ const RightSidebar = ({ user, accounts, spending }: RightSidebarProps) => {
         </div>
 
         {accounts.length > 0 ? (
-          <div className="relative flex flex-1 flex-col items-center justify-center gap-5">
-            <div className='relative z-10'>
-              <BankCard
-                account={accounts[0]}
-                userName={user.name}
-              />
-            </div>
-            {accounts[1] && (
-              <div className="absolute right-0 top-8 z-0 w-[90%]">
-                <BankCard
-                  account={accounts[1]}
-                  userName={user.name}
-                />
-              </div>
-            )}
-          </div>
+          <ul className="flex flex-col gap-3">
+            {accounts.map((account) => (
+              <li key={account.id}>
+                <Link
+                  href="/my-banks"
+                  className="text-14 flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 transition-colors hover:bg-gray-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="flex min-w-0 flex-col items-start gap-1">
+                    <span className="truncate font-medium text-gray-900">
+                      {account.name}
+                    </span>
+                    <span className="category-badge text-12 border-gray-300 font-medium capitalize text-gray-700">
+                      {account.account_type}
+                    </span>
+                  </span>
+
+                  <span className="shrink-0 font-semibold text-gray-900">
+                    {formatAmount(account.balance, account.currency)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
           <p className="text-14 text-gray-500">No accounts available yet.</p>
         )}
@@ -73,6 +79,8 @@ const RightSidebar = ({ user, accounts, spending }: RightSidebarProps) => {
             <p className="text-14 text-gray-500">No spending recorded this month.</p>
           )}
         </div>
+
+        <p className="text-12 text-gray-500">100% Local · Synthetic Data</p>
       </section>
     </aside>
   )
