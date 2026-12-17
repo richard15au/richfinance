@@ -8,7 +8,7 @@ default to the local-only settings in backend/env.example.txt.
 import os
 
 import boto3
-from azure.core.exceptions import ResourceNotFound
+from azure.core.exceptions import ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient
 from botocore.exceptions import ClientError
 
@@ -51,7 +51,7 @@ def ensure_container(service: BlobServiceClient) -> None:
     container = service.get_container_client(AZURE_REPORTS_CONTAINER)
     try:
         container.get_container_properties()
-    except ResourceNotFound:
+    except ResourceNotFoundError:
         container.create_container()
         print(f"Azure container {AZURE_REPORTS_CONTAINER}: created")
     else:
