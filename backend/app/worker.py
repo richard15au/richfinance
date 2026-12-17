@@ -93,7 +93,7 @@ async def process_import(
 async def run_once(sqs: BaseClient, s3: BaseClient, queue_url: str) -> int:
     """Long-poll one message and import it. Returns rows inserted, 0 when the queue is idle."""
     response = sqs.receive_message(
-        QueueUrl=queue_url, max_number_of_messages=1, wait_time_seconds=POLL_WAIT_SECONDS
+        QueueUrl=queue_url, MaxNumberOfMessages=1, WaitTimeSeconds=POLL_WAIT_SECONDS
     )
     messages = response.get("Messages", [])
     if not messages:
