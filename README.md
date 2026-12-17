@@ -53,6 +53,23 @@ The AWS side can be managed with OpenTofu/Terraform instead — see
 cd infra && tofu init && tofu apply
 ```
 
+### Security lab (hardened vs vulnerable)
+
+Both the bootstrap and OpenTofu take a `security_mode`: `hardened` (default) keeps
+the four S3 public access block flags on and leaves the lab clean; `vulnerable`
+adds an intentionally over-privileged IAM role (`richfinance-dev-overprivileged`)
+and a world-readable bucket (`richfinance-public-exports`) for authorised local
+pentest practice.
+
+```bash
+python scripts/bootstrap-local-cloud.py --mode vulnerable   # or: tofu apply -var="security_mode=vulnerable"
+python scripts/security-audit.py                            # PASS/FAIL table, exit 1 on findings
+python scripts/bootstrap-local-cloud.py --mode hardened     # remediate, then re-audit
+```
+
+The full Red Team -> audit -> Blue Team walkthrough is in
+[`docs/SECURITY-LAB.md`](docs/SECURITY-LAB.md).
+
 ### Inspect the lab with the AWS CLI
 
 The CLI works against floci with the dummy `lokal`/`lokal` credentials:

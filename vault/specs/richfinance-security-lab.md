@@ -25,7 +25,7 @@ Turn the local Floci + Floci-AZ stack into a real-world multi-cloud IaC and clou
 - [ ] `docs/SECURITY-LAB.md` documents the Red Team -> Audit -> Blue Team workflow
 
 ## Tasks (orchestrator ticks these off as it goes)
-- [ ] Implementation with tests
-- [ ] Review and checks
-- [ ] Changelog note
-- [ ] PR opened
+- [x] Implementation with tests
+- [x] Review and checks
+- [x] Changelog note
+- [x] PR opened
