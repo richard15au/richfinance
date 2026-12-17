@@ -33,7 +33,7 @@ class FakeSQS:
         self.sent: list[dict] = []
 
     def get_queue_url(self, QueueName):  # noqa: N803
-        return f"http://localhost:4566/000000000000/{QueueName}"
+        return {"QueueUrl": f"http://localhost:4566/000000000000/{QueueName}"}
 
     def send_message(self, QueueUrl, MessageBody):  # noqa: N803
         self.sent.append({"queue_url": QueueUrl, "body": json.loads(MessageBody)})
