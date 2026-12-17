@@ -25,11 +25,14 @@ provider "aws" {
   s3_use_path_style           = true
 
   endpoints {
-    s3     = var.aws_endpoint_url
-    sqs    = var.aws_endpoint_url
-    iam    = var.aws_endpoint_url
-    lambda = var.aws_endpoint_url
-    events = var.aws_endpoint_url
+    s3             = var.aws_endpoint_url
+    sqs            = var.aws_endpoint_url
+    iam            = var.aws_endpoint_url
+    lambda         = var.aws_endpoint_url
+    events         = var.aws_endpoint_url
+    secretsmanager = var.aws_endpoint_url
+    sns            = var.aws_endpoint_url
+    logs           = var.aws_endpoint_url
   }
 }
 
@@ -37,8 +40,36 @@ resource "aws_s3_bucket" "uploads" {
   bucket = var.s3_bucket_name
 }
 
+resource "aws_s3_bucket_versioning" "uploads" {
+  bucket = aws_s3_bucket.uploads.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+# The four public access guardrails. In vulnerable mode they are all off, so the
+# S3 findings of scripts/security-audit.py have something to report.
+resource "aws_s3_bucket_public_access_block" "uploads" {
+  bucket = aws_s3_bucket.uploads.id
+
+  block_public_acls       = var.security_mode == "hardened"
+  block_public_policy     = var.security_mode == "hardened"
+  ignore_public_acls      = var.security_mode == "hardened"
+  restrict_public_buckets = var.security_mode == "hardened"
+}
+
+resource "aws_sqs_queue" "csv_import_dlq" {
+  name = "csv-import-dlq"
+}
+
 resource "aws_sqs_queue" "csv_import" {
   name = var.sqs_queue_name
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.csv_import_dlq.arn
+    maxReceiveCount     = 3
+  })
 }
 
 # Least privilege: the lambda role (and, in a real deployment, the csv worker)
@@ -156,4 +187,99 @@ resource "aws_lambda_permission" "allow_events" {
   function_name = aws_lambda_function.monthly_audit.function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.daily_audit.arn
+}
+
+# Only synthetic local values: the lab never stores real credentials.
+resource "aws_secretsmanager_secret" "app_secrets" {
+  name        = "richfinance/app-secrets"
+  description = "Synthetic local-only values for the lab"
+}
+
+resource "aws_secretsmanager_secret_version" "app_secrets" {
+  secret_id = aws_secretsmanager_secret.app_secrets.id
+
+  secret_string = jsonencode({
+    db_user = "postgres"
+    mode    = "synthetic-local"
+  })
+}
+
+resource "aws_sns_topic" "security_alerts" {
+  name = "richfinance-security-alerts"
+}
+
+resource "aws_cloudwatch_log_group" "monthly_audit" {
+  name              = "/aws/lambda/richfinance-monthly-audit"
+  retention_in_days = 14
+}
+
+# --- Vulnerable lab (security_mode == "vulnerable" only) ---------------------
+# Deliberately misconfigured, local-only resources for the Red/Blue exercises in
+# docs/SECURITY-LAB.md. Nothing here may be copied into a real AWS account.
+
+resource "aws_iam_role" "overprivileged_lab" {
+  count = var.security_mode == "vulnerable" ? 1 : 0
+
+  name = "richfinance-dev-overprivileged"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Action    = "sts:AssumeRole"
+        Principal = { Service = "lambda.amazonaws.com" }
+      },
+    ]
+  })
+}
+
+resource "aws_iam_policy" "overprivileged_lab" {
+  count = var.security_mode == "vulnerable" ? 1 : 0
+
+  name        = "richfinance-dev-overprivileged-policy"
+  description = "Intentionally over-privileged lab policy: every action on every resource"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "*"
+        Resource = "*"
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "overprivileged_lab" {
+  count = var.security_mode == "vulnerable" ? 1 : 0
+
+  role       = aws_iam_role.overprivileged_lab[0].name
+  policy_arn = aws_iam_policy.overprivileged_lab[0].arn
+}
+
+# No aws_s3_bucket_public_access_block for this bucket, on purpose.
+resource "aws_s3_bucket" "public_exports" {
+  count = var.security_mode == "vulnerable" ? 1 : 0
+
+  bucket = "richfinance-public-exports"
+}
+
+resource "aws_s3_bucket_policy" "public_exports" {
+  count = var.security_mode == "vulnerable" ? 1 : 0
+
+  bucket = aws_s3_bucket.public_exports[0].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.public_exports[0].arn}/*"
+      },
+    ]
+  })
 }

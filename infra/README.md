@@ -15,6 +15,14 @@ keys — nothing here talks to a real cloud.
 | `aws_s3_bucket_notification` | — | sends `s3:ObjectCreated:*` for `imports/` + `.csv` to the queue |
 | `aws_lambda_function` | `richfinance-monthly-audit` | `lambdas/monthly_audit/handler.py`, zipped by `archive_file`, runtime `python3.11` |
 | `aws_cloudwatch_event_rule` + target + lambda permission | `richfinance-daily-audit` | `rate(1 day)`, invokes the lambda |
+| `aws_sqs_queue` + redrive policy | `csv-import-dlq` | dead-letters after `maxReceiveCount = 3` |
+| `aws_s3_bucket_versioning` | `richfinance-uploads` | `Enabled` |
+| `aws_s3_bucket_public_access_block` | `richfinance-uploads` | 4 flags, on in `hardened`, off in `vulnerable` |
+| `aws_secretsmanager_secret` + version | `richfinance/app-secrets` | synthetic local-only values |
+| `aws_sns_topic` | `richfinance-security-alerts` | security findings |
+| `aws_cloudwatch_log_group` | `/aws/lambda/richfinance-monthly-audit` | 14-day retention |
+| `aws_iam_role` + `aws_iam_policy` (vulnerable only) | `richfinance-dev-overprivileged` | wildcard `Action: "*"` `Resource: "*"`, lab use only |
+| `aws_s3_bucket` + bucket policy (vulnerable only) | `richfinance-public-exports` | no public access block, `Principal: "*"` `s3:GetObject` |
 
 ## Apply
 
@@ -29,6 +37,17 @@ tofu apply
 `aws_endpoint_url`, `aws_region`, `s3_bucket_name`, `sqs_queue_name` and
 `ricfinance_api_url` (the backend the lambda calls, default
 `http://host.docker.internal:8000`) with `-var` or a `terraform.tfvars`.
+
+`security_mode` (`hardened`, the default, or `vulnerable`) switches the lab
+profile; `scripts/security-audit.py` audits the result:
+
+```bash
+tofu apply -var="security_mode=vulnerable"   # adds the misconfigured lab resources
+tofu apply -var="security_mode=hardened"     # guardrails back on, lab resources removed
+```
+
+See [`docs/SECURITY-LAB.md`](../docs/SECURITY-LAB.md) for the Red Team / Blue
+Team walkthrough.
 
 ## Inspect with the AWS CLI
 

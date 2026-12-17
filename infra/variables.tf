@@ -40,3 +40,14 @@ variable "ricfinance_api_url" {
   type        = string
   default     = "http://host.docker.internal:8000"
 }
+
+variable "security_mode" {
+  description = "hardened keeps every guardrail on; vulnerable adds the intentionally misconfigured lab resources"
+  type        = string
+  default     = "hardened"
+
+  validation {
+    condition     = contains(["hardened", "vulnerable"], var.security_mode)
+    error_message = "security_mode must be either \"hardened\" or \"vulnerable\"."
+  }
+}
