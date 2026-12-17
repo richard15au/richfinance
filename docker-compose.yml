@@ -32,8 +32,12 @@ services:
   floci-ui:
     image: floci/floci-ui:latest
     environment:
-      FLOCI_BACKEND_AZURE_URL: http://floci-az:4577
+      FLOCI_AWS_URL: http://floci:4566
+      FLOCI_AZURE_URL: http://floci-az:4577
+      FLOCI_ENDPOINT: http://floci:4566
+      FLOCI_AZURE_ENDPOINT: http://floci-az:4577
       FLOCI_BACKEND_AWS_URL: http://floci:4566
+      FLOCI_BACKEND_AZURE_URL: http://floci-az:4577
     ports:
       - "4500:4500"
     depends_on:
