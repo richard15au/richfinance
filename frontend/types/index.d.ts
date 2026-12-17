@@ -39,6 +39,25 @@ declare type Budget = {
   month: string;
 };
 
+declare type AlertItem = {
+  id: number;
+  alert_type: string;
+  title: string;
+  details: string;
+  is_read: boolean;
+  created_at: string;
+};
+
+declare type ArchivedReport = {
+  id: number;
+  month: string;
+  created_at: string;
+};
+
+declare type ImportAccepted = {
+  s3_key: string;
+};
+
 // The fixed demo user that renders the app (no authentication needed).
 declare type User = {
   firstName: string;

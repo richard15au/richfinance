@@ -1,3 +1,4 @@
+import AlertsPanel from '@/components/AlertsPanel'
 import BankCard from '@/components/BankCard'
 import BudgetList from '@/components/BudgetList'
 import DoughnutChart from '@/components/DoughnutChart'
@@ -89,6 +90,8 @@ const Home = async () => {
             <p className="text-14 text-gray-500">No accounts available yet.</p>
           )}
         </section>
+
+        <AlertsPanel />
 
         <section className="recent-transactions">
           <h2 className="recent-transactions-label">Spending by category</h2>

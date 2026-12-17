@@ -16,9 +16,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/richfinance"
-    llm_model: str = "ollama/qwen2.5:7b"
+    llm_model: str = "ollama/qwen2.5:3b"
     ollama_api_base: str = "http://localhost:11434"
     llm_fallback_enabled: bool = False
+    phoenix_collector_endpoint: str = "http://localhost:4317"
     aws_endpoint_url: str = "http://localhost:4566"
     aws_access_key_id: str = "lokal"
     aws_secret_access_key: str = "lokal"
