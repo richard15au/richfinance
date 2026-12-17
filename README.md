@@ -1,8 +1,9 @@
 # RichFinance — all-local multi-cloud lab
 
 Personal-finance demo that runs entirely on your machine: Postgres, fake AWS
-(S3 + SQS) on **floci**, fake Azure Blob on **floci-az**, a browser for both at
-**floci-ui**, a local LLM on **Ollama** and local traces in **Arize Phoenix**.
+(S3, SQS, IAM, Lambda, EventBridge) on **floci**, fake Azure Blob on
+**floci-az**, a browser for both at **floci-ui**, a local LLM on **Ollama** and
+local traces in **Arize Phoenix**.
 No cloud accounts, no API keys, no Plaid/Appwrite/Langfuse.
 
 ## 1. Start the stack
@@ -14,7 +15,7 @@ docker compose up -d
 | Service | Port(s) | What it is |
 | --- | --- | --- |
 | `postgres` | 5432 | Postgres 16, db `richfinance` |
-| `floci` | 4566 | local AWS (S3, SQS) |
+| `floci` | 4566 | local AWS (S3, SQS, IAM, Lambda, EventBridge) |
 | `floci-az` | 4577 | local Azure Blob |
 | `floci-ui` | 4500 | web UI for floci + floci-az |
 | `ollama` | 11434 | local LLM runtime |
@@ -26,7 +27,7 @@ docker compose up -d
 docker compose exec ollama ollama pull qwen2.5:3b
 ```
 
-## 3. Create the local buckets and queue
+## 3. Create the local cloud resources
 
 Idempotent — safe to re-run:
 
@@ -34,15 +35,43 @@ Idempotent — safe to re-run:
 python scripts/bootstrap-local-cloud.py
 ```
 
-It creates the S3 bucket `richfinance-uploads`, the SQS queue
-`csv-import-queue` (both on floci) and the Azure Blob container
-`richfinance-reports` (on floci-az), printing `created` or `already existed`
-for each. It needs `boto3` and `azure-storage-blob` (both in
-`backend/requirements.txt`) and reads its settings from the environment with
-local defaults, so no arguments are required.
+It creates the Azure Blob container `richfinance-reports` (on floci-az) and the
+local AWS lab on floci: the S3 bucket `richfinance-uploads`, the SQS queue
+`csv-import-queue`, the IAM role `richfinance-lambda-role` with its
+least-privilege policy, the S3 -> SQS notification for `imports/*.csv`, the
+Lambda `richfinance-monthly-audit` and the EventBridge rule
+`richfinance-daily-audit` (`rate(1 day)`) that invokes it. Every step prints
+`created` or `already existed`; a service floci does not serve is reported as a
+warning instead of failing the bootstrap. It needs `boto3` and
+`azure-storage-blob` (both in `backend/requirements.txt`) and reads its settings
+from the environment with local defaults, so no arguments are required.
 
 The AWS side can be managed with OpenTofu/Terraform instead — see
-[`infra/README.md`](infra/README.md).
+[`infra/README.md`](infra/README.md), or run it directly:
+
+```bash
+cd infra && tofu init && tofu apply
+```
+
+### Inspect the lab with the AWS CLI
+
+The CLI works against floci with the dummy `lokal`/`lokal` credentials:
+
+```bash
+export AWS_ACCESS_KEY_ID=lokal AWS_SECRET_ACCESS_KEY=lokal AWS_DEFAULT_REGION=us-east-1
+
+aws --endpoint-url=http://localhost:4566 iam list-roles
+aws --endpoint-url=http://localhost:4566 s3api get-bucket-notification-configuration --bucket richfinance-uploads
+aws --endpoint-url=http://localhost:4566 sqs get-queue-attributes --queue-url http://localhost:4566/000000000000/csv-import-queue --attribute-names Policy
+aws --endpoint-url=http://localhost:4566 lambda invoke --function-name richfinance-monthly-audit /tmp/audit.json
+aws --endpoint-url=http://localhost:4566 events list-rules
+```
+
+`lambda invoke` runs the daily audit by hand: it calls `POST /api/alerts/scan`
+and `POST /api/reports/generate-monthly` on the backend (`RICHFINANCE_API_URL`,
+default `http://host.docker.internal:8000`) and writes the summary to
+`/tmp/audit.json`. Every resource is also visible in floci-ui at
+<http://localhost:4500>.
 
 ## 4. Backend
 

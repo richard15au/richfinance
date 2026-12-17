@@ -48,10 +48,17 @@ async def import_csv(
             status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"CSV file exceeds {MAX_CSV_BYTES} bytes"
         )
 
-    s3_key = f"imports/{uuid.uuid4()}.csv"
+    # The key carries the account ID: the S3 -> SQS notification only forwards the key.
+    s3_key = f"imports/{target_account_id}/{uuid.uuid4()}.csv"
     s3.put_object(
-        Bucket=settings.s3_upload_bucket, Key=s3_key, Body=data, ContentType="text/csv"
+        Bucket=settings.s3_upload_bucket,
+        Key=s3_key,
+        Body=data,
+        ContentType="text/csv",
+        Metadata={"account_id": str(target_account_id)},
     )
+    # Queued directly as well: the S3 notification may not be configured, and
+    # process_import skips rows whose source_s3_key is already stored.
     sqs.send_message(
         QueueUrl=cloud.queue_url(sqs),
         MessageBody=json.dumps({"s3_key": s3_key, "account_id": target_account_id}),

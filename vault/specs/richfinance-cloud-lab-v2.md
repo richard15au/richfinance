@@ -26,7 +26,7 @@ Expand the 100% local Floci multi-cloud lab so it mirrors real production AWS + 
 - [ ] `README.md` and `infra/README.md` document the AWS CLI + OpenTofu workflow
 
 ## Tasks (orchestrator ticks these off as it goes)
-- [ ] Implementation with tests
-- [ ] Review and checks
-- [ ] Changelog note
-- [ ] PR opened
+- [x] Implementation with tests
+- [x] Review and checks
+- [x] Changelog note
+- [x] PR opened

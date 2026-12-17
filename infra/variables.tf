@@ -34,3 +34,9 @@ variable "sqs_queue_name" {
   type        = string
   default     = "csv-import-queue"
 }
+
+variable "ricfinance_api_url" {
+  description = "Backend the monthly audit lambda calls, as seen from inside floci"
+  type        = string
+  default     = "http://host.docker.internal:8000"
+}
