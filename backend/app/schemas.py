@@ -1,7 +1,9 @@
-from datetime import date
-from typing import Literal
+from datetime import date, datetime
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 
 
 class AccountOut(BaseModel):
@@ -39,3 +41,23 @@ class BudgetOut(BaseModel):
     category: str
     monthly_limit: float
     month: str
+
+
+class ImportAccepted(BaseModel):
+    s3_key: str
+
+
+class MonthlyReportIn(BaseModel):
+    month: str = Field(pattern=MONTH_PATTERN)
+
+
+class ArchivedReportOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: str
+    month: str
+    blob_name: str
+    container: str
+    summary: dict[str, Any]
+    created_at: datetime
