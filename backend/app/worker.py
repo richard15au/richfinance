@@ -3,16 +3,23 @@
 Long-polls the import queue, downloads the CSV from S3, categorizes every row and
 inserts the transactions tagged with the source S3 key. A message is deleted only
 after its rows are committed, so a failed import is retried on redelivery.
+
+The queue receives two kinds of message for the same upload: the native S3 event
+notification (``Records[0].s3.object.key``) and the direct ``{s3_key,
+account_id}`` message the API sends as a fallback. Importing a key is idempotent,
+so whichever arrives second inserts nothing.
 """
 
 import asyncio
 import csv
 import io
 import json
+import urllib.parse
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from botocore.client import BaseClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import cloud
@@ -62,12 +69,46 @@ def parse_csv(csv_text: str) -> list[tuple[date, str, Decimal]]:
     return rows
 
 
+def parse_sqs_body(body: str) -> tuple[str, int] | None:
+    """``(s3_key, account_id)`` of an import message, or None if it imports nothing.
+
+    Both payloads the import queue sees are handled: the native S3 event
+    notification, whose account ID is the ``imports/<account_id>/...`` key
+    segment, and the direct ``{"s3_key", "account_id"}`` message the API sends.
+    The ``s3:TestEvent`` floci posts when the notification is configured carries
+    neither and returns None.
+    """
+    payload = json.loads(body)
+    if not isinstance(payload, dict):
+        return None
+    if "Records" not in payload:
+        if "s3_key" not in payload:
+            return None
+        return str(payload["s3_key"]), int(payload["account_id"])
+
+    for record in payload["Records"]:
+        key = urllib.parse.unquote(record.get("s3", {}).get("object", {}).get("key") or "")
+        parts = key.split("/")
+        if len(parts) >= 3 and parts[0] == "imports" and parts[1].isdigit():
+            return key, int(parts[1])
+    return None
+
+
 async def process_import(
     session: AsyncSession, csv_text: str, account_id: int, s3_key: str
 ) -> int:
-    """Store one imported CSV. Returns the number of transactions inserted."""
+    """Store one imported CSV. Returns the number of transactions inserted.
+
+    Idempotent: a key that is already stored inserts nothing, so the S3
+    notification and the direct message for the same upload never duplicate rows.
+    """
     if await session.get(Account, account_id) is None:
         raise ValueError(f"unknown account_id {account_id}")
+    imported = await session.scalar(
+        select(Transaction.id).where(Transaction.source_s3_key == s3_key).limit(1)
+    )
+    if imported is not None:
+        return 0
 
     transactions = []
     for row_date, description, amount in parse_csv(csv_text):
@@ -100,9 +141,12 @@ async def run_once(sqs: BaseClient, s3: BaseClient, queue_url: str) -> int:
         return 0
 
     message = messages[0]
-    payload = json.loads(message["Body"])
-    s3_key = str(payload["s3_key"])
-    account_id = int(payload["account_id"])
+    parsed = parse_sqs_body(message["Body"])
+    if parsed is None:  # nothing to import (e.g. the S3 test event): drop the message
+        sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=message["ReceiptHandle"])
+        return 0
+
+    s3_key, account_id = parsed
     body = s3.get_object(Bucket=settings.s3_upload_bucket, Key=s3_key)["Body"].read()
     async with SessionLocal() as session:
         inserted = await process_import(session, body.decode("utf-8-sig"), account_id, s3_key)
