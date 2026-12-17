@@ -17,7 +17,7 @@ from app.models import Account, Alert, Budget, ChatSession, Transaction
 
 DEMO_USER_ID = "demo"
 RANDOM_SEED = 1337
-MONTHS = 4
+MONTHS = 6
 
 GROCERY_MERCHANTS = (
     ("Whole Foods", "WHOLEFDS MKT #10234"),

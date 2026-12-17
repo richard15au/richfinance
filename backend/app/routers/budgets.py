@@ -6,11 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.models import Budget
-from app.schemas import BudgetOut
+from app.schemas import MONTH_PATTERN, BudgetOut
 
 router = APIRouter(prefix="/api/budgets", tags=["budgets"])
-
-MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 
 
 @router.get("", response_model=list[BudgetOut])

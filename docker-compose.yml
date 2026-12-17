@@ -1,5 +1,5 @@
 services:
-  db:
+  postgres:
     image: postgres:16
     environment:
       POSTGRES_USER: postgres
@@ -15,5 +15,47 @@ services:
       timeout: 5s
       retries: 10
 
+  floci:
+    image: floci/floci:latest
+    ports:
+      - "4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  floci-az:
+    image: floci/floci-az:latest
+    environment:
+      FLOCI_AZ_TLS_ENABLED: "false"
+    ports:
+      - "4577:4577"
+
+  floci-ui:
+    image: floci/floci-ui:latest
+    environment:
+      FLOCI_BACKEND_AZURE_URL: http://floci-az:4577
+      FLOCI_BACKEND_AWS_URL: http://floci:4566
+    ports:
+      - "4500:4500"
+    depends_on:
+      - floci
+      - floci-az
+
+  ollama:
+    image: ollama/ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006"
+      - "4317:4317"
+    volumes:
+      - phoenix-data:/data
+
 volumes:
   pgdata:
+  ollama-models:
+  phoenix-data:

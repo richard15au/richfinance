@@ -14,6 +14,11 @@ export const sidebarLinks = [
     route: "/transaction-history",
     label: "Transaction History",
   },
+  {
+    imgURL: "/icons/monitor.svg",
+    route: "/reports",
+    label: "Reports",
+  },
 ];
 
 // RichFinance runs on a single demo user, so no sign-in is required.

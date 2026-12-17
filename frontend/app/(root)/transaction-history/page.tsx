@@ -1,4 +1,5 @@
 import { BankTabItem } from '@/components/BankTabItem'
+import CsvImportCard from '@/components/CsvImportCard'
 import HeaderBox from '@/components/HeaderBox'
 import { Pagination } from '@/components/Pagination'
 import TransactionsTable from '@/components/TransactionsTable'
@@ -97,6 +98,8 @@ const TransactionHistory = async ({ searchParams: { id, page } }: SearchParamPro
             </div>
           )}
         </section>
+
+        <CsvImportCard accounts={accounts} />
       </div>
     </div>
   )

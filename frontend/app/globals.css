@@ -295,6 +295,11 @@
     @apply text-16 rounded-lg border border-bankGradient bg-bank-gradient font-semibold text-white shadow-form;
   }
 
+  /* Primary action for the Copilot, alerts, reports and CSV import panels. */
+  .btn-primary {
+    @apply text-14 rounded-lg bg-bankGradient px-4 py-2.5 font-semibold text-white transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
   .form-link {
     @apply text-14 cursor-pointer font-medium text-bankGradient;
   }
